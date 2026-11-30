@@ -1,11 +1,11 @@
 # 🎮 Terraria 24/7 Server - LIVE STATUS
 
-> **Status:** 🟢 **ONLINE** (Updated: 2026-11-30 07:16:30 UTC)
+> **Status:** 🟢 **ONLINE** (Updated: 2026-11-30 12:59:15 UTC)
 
 | Connect Info | Value |
 | :--- | :--- |
 | **Server IP / Host** | `bore.pub` |
-| **Port** | `54314` |
+| **Port** | `1784` |
 | **Mode** | `vanilla-1461` |
 | **World** | `FilmFeed_Large_World` (Large World) |
 | **Tunnel** | bore.pub (Free TCP) |
@@ -13,4 +13,4 @@
 ### How to Join:
 1. Open Terraria -> **Multiplayer** -> **Join via IP**
 2. Enter IP: `bore.pub`
-3. Enter Port: `54314`
+3. Enter Port: `1784`

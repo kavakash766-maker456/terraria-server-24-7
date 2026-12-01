@@ -63,10 +63,11 @@ start_playit() {
     echo "⚡ Starting Playit.gg Official Agent (Free Static IP + Low-Lag Global Anycast)..."
     if [ -n "$PLAYIT_SECRET_KEY" ] && command -v docker >/dev/null 2>&1; then
         docker rm -f playit-agent >/dev/null 2>&1 || true
+        docker pull -q ghcr.io/playit-cloud/playit-agent:1.0 >/dev/null 2>&1 || true
         docker run -d --name playit-agent --net=host -e SECRET_KEY="$PLAYIT_SECRET_KEY" ghcr.io/playit-cloud/playit-agent:1.0 >/dev/null
-        for i in $(seq 1 15); do
+        for i in $(seq 1 25); do
             docker logs playit-agent > /tmp/playit.log 2>&1 || true
-            if grep -qiE "tunnel|connected|tunnels loaded|ply\.gg|joinmc\.link" /tmp/playit.log 2>/dev/null; then
+            if grep -qiE "tunnel|connected|tunnels loaded|ply\.gg|joinmc\.link|running" /tmp/playit.log 2>/dev/null; then
                 break
             fi
             sleep 1

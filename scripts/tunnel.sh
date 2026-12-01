@@ -73,11 +73,14 @@ start_playit() {
     PLAYIT_PID=$!
 
     for i in $(seq 1 12); do
-        if grep -qE "playit\.gg/claim/|[a-zA-Z0-9.-]+\.(ply\.gg|joinmc\.link):[0-9]+" /tmp/playit.log 2>/dev/null; then
+        if grep -qE "playit\.gg/claim/|tunnels loaded|[a-zA-Z0-9.-]+\.(ply\.gg|joinmc\.link):[0-9]+" /tmp/playit.log 2>/dev/null; then
             break
         fi
         sleep 1
     done
+
+    echo "📋 Playit.gg log:"
+    cat /tmp/playit.log | head -n 25 || true
 
     TUNNEL_ADDR=$(grep -oE "[a-zA-Z0-9.-]+\.(ply\.gg|joinmc\.link):[0-9]+" /tmp/playit.log | head -n 1 || true)
     if [ -n "$TUNNEL_ADDR" ]; then
@@ -88,7 +91,12 @@ start_playit() {
         return 0
     fi
 
-    CLAIM=$(grep -oE "https://playit\.gg/claim/[a-zA-Z0-9_-]+" /tmp/playit.log | head -n 1 || echo "Check Actions Logs")
+    if grep -qiE "connected|tunnels loaded|account_status" /tmp/playit.log 2>/dev/null; then
+        echo "Playit.gg Dashboard|Use your Playit.gg Tunnel IP|See Playit.gg|Playit.gg Static Agent Connected|${PLAYIT_PID}" > /tmp/server_endpoint.txt
+        return 0
+    fi
+
+    CLAIM=$(grep -oE "https://playit\.gg/claim/[a-zA-Z0-9_-]+" /tmp/playit.log | head -n 1 || echo "See Actions Logs")
     echo "playit.gg|Check Playit Dashboard|7777|Playit.gg Free Claim: $CLAIM|${PLAYIT_PID}" > /tmp/server_endpoint.txt
     return 0
 }

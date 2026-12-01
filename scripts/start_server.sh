@@ -46,19 +46,37 @@ if [ "$SERVER_MODE" = "tshock-1458" ]; then
     echo "⚡ Preparing TShock v6.2.1 (for Terraria 1.4.5.8)..."
     TSHOCK_DIR="$REPO_ROOT/bin/tshock"
     mkdir -p "$TSHOCK_DIR"
-    if [ ! -f "$TSHOCK_DIR/TShock.Server" ]; then
+    if [ ! -f "$TSHOCK_DIR/.ready" ]; then
         TSHOCK_URL="https://github.com/Pryaxis/TShock/releases/download/v6.2.1/TShock-6.2.1-for-Terraria-1.4.5.8-linux-x64-Release.zip"
         echo "⬇️ Downloading TShock from: $TSHOCK_URL"
         curl -sSL -o /tmp/tshock.zip "$TSHOCK_URL"
         unzip -q -o /tmp/tshock.zip -d "$TSHOCK_DIR"
         rm -f /tmp/tshock.zip
-        chmod +x "$TSHOCK_DIR/TShock.Server" 2>/dev/null || true
+        # Extract any nested tar/zip if TShock bundles a release archive inside the zip
+        NESTED_TAR=$(find "$TSHOCK_DIR" -maxdepth 2 -name "*.tar*" | head -n 1 || true)
+        if [ -n "$NESTED_TAR" ]; then
+            tar -xf "$NESTED_TAR" -C "$TSHOCK_DIR" && rm -f "$NESTED_TAR"
+        fi
+        touch "$TSHOCK_DIR/.ready"
     fi
-    # Link persistent tshock/ folder from repo root so accounts, warps & permissions survive restarts
-    rm -rf "$TSHOCK_DIR/tshock"
-    ln -s "$REPO_ROOT/tshock" "$TSHOCK_DIR/tshock"
-    SERVER_CMD="$TSHOCK_DIR/TShock.Server -config $ACTIVE_CFG"
-    SERVER_WORKDIR="$TSHOCK_DIR"
+    echo "📂 TShock directory contents:"
+    ls -la "$TSHOCK_DIR"
+
+    TSHOCK_BIN=$(find "$TSHOCK_DIR" -maxdepth 3 -type f \( -name "TShock.Server" -o -name "TShock.Installer" -o -name "TerrariaServer*" \) | head -n 1 || true)
+    TSHOCK_DLL=$(find "$TSHOCK_DIR" -maxdepth 3 -type f -name "TShock.Server.dll" | head -n 1 || true)
+    if [ -n "$TSHOCK_BIN" ]; then
+        chmod +x "$TSHOCK_BIN"
+        SERVER_WORKDIR="$(dirname "$TSHOCK_BIN")"
+        SERVER_CMD="$TSHOCK_BIN -config $ACTIVE_CFG"
+    elif [ -n "$TSHOCK_DLL" ]; then
+        SERVER_WORKDIR="$(dirname "$TSHOCK_DLL")"
+        SERVER_CMD="dotnet $TSHOCK_DLL -config $ACTIVE_CFG"
+    else
+        echo "❌ Could not find TShock.Server or TShock.Server.dll inside $TSHOCK_DIR"
+        exit 1
+    fi
+    rm -rf "$SERVER_WORKDIR/tshock"
+    ln -s "$REPO_ROOT/tshock" "$SERVER_WORKDIR/tshock"
 
 elif [ "$SERVER_MODE" = "tmodloader" ]; then
     echo "🧩 Preparing tModLoader Dedicated Server + Direct GitHub Mods..."

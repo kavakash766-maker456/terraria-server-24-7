@@ -1,6 +1,6 @@
 # 🎮 Terraria 24/7 Server - LIVE STATUS
 
-> **Status:** 🟢 **ONLINE** (Updated: 2026-12-01 21:02:16 UTC)
+> **Status:** 🟢 **ONLINE** (Updated: 2026-12-01 21:10:14 UTC)
 
 | Connect Info | Value |
 | :--- | :--- |
@@ -10,7 +10,7 @@
 | **Mode** | `tshock-1458` |
 | **World** | `FilmFeed_Epic_World` (Large World, Seed: `05162020`) |
 | **Tunnel** | Playit.gg Free Claim:  |
-
+| **TShock Admin Setup Command** | `/setup 4671076` |
 
 ### How to Join:
 1. Open Terraria -> **Multiplayer** -> **Join via IP**

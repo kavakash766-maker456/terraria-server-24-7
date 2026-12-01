@@ -62,17 +62,16 @@ if [ "$SERVER_MODE" = "tshock-1458" ]; then
     echo "📂 TShock directory contents:"
     ls -la "$TSHOCK_DIR"
 
-    TSHOCK_BIN=$(find "$TSHOCK_DIR" -maxdepth 3 -type f \( -name "TShock.Server" -o -name "TShock.Installer" -o -name "TerrariaServer*" \) | head -n 1 || true)
-    TSHOCK_DLL=$(find "$TSHOCK_DIR" -maxdepth 3 -type f -name "TShock.Server.dll" | head -n 1 || true)
-    if [ -n "$TSHOCK_BIN" ]; then
+    TSHOCK_BIN="$TSHOCK_DIR/TShock.Server"
+    if [ ! -f "$TSHOCK_BIN" ]; then
+        TSHOCK_BIN=$(find "$TSHOCK_DIR" -maxdepth 3 -type f -name "TShock.Server" | head -n 1 || true)
+    fi
+    if [ -n "$TSHOCK_BIN" ] && [ -f "$TSHOCK_BIN" ]; then
         chmod +x "$TSHOCK_BIN"
         SERVER_WORKDIR="$(dirname "$TSHOCK_BIN")"
         SERVER_CMD="$TSHOCK_BIN -config $ACTIVE_CFG"
-    elif [ -n "$TSHOCK_DLL" ]; then
-        SERVER_WORKDIR="$(dirname "$TSHOCK_DLL")"
-        SERVER_CMD="dotnet $TSHOCK_DLL -config $ACTIVE_CFG"
     else
-        echo "❌ Could not find TShock.Server or TShock.Server.dll inside $TSHOCK_DIR"
+        echo "❌ Could not find TShock.Server inside $TSHOCK_DIR"
         exit 1
     fi
     rm -rf "$SERVER_WORKDIR/tshock"

@@ -65,9 +65,10 @@ start_playit() {
     chmod +x bin/playit
 
     if [ -n "$PLAYIT_SECRET_KEY" ]; then
-        ./bin/playit --secret "$PLAYIT_SECRET_KEY" run > /tmp/playit.log 2>&1 &
+        export SECRET_KEY="$PLAYIT_SECRET_KEY"
+        ./bin/playit --secret "$PLAYIT_SECRET_KEY" > /tmp/playit.log 2>&1 &
     else
-        ./bin/playit run > /tmp/playit.log 2>&1 &
+        ./bin/playit > /tmp/playit.log 2>&1 &
     fi
     PLAYIT_PID=$!
 

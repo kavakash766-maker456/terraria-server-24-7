@@ -44,10 +44,10 @@ on:
         required: true
         type: choice
         options:
-          - bore
           - playit
+          - bore
           - pinggy
-        default: bore
+        default: playit
       auto_restart:
         description: 'Enable 24/7 Infinite Auto-Restart Loop'
         required: true

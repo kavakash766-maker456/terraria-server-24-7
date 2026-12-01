@@ -4,17 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       server_mode:
-        description: 'Server Mode (vanilla-1461 = Official 1.4.6.1, tmodloader = Modded with MagicStorage/BossChecklist/RecipeBrowser)'
+        description: 'Server Mode (tshock-1458 = TShock 6.2.1 for 1.4.5.8, vanilla-1461 = Official 1.4.6.1, tmodloader = Modded)'
         required: true
         type: choice
         options:
+          - tshock-1458
           - vanilla-1461
           - tmodloader
-        default: vanilla-1461
+        default: tshock-1458
       world_name:
         description: 'World Name'
         required: true
-        default: 'FilmFeed_Large_World'
+        default: 'FilmFeed_Epic_World'
       world_size:
         description: 'World Size (3 = Large, 2 = Medium, 1 = Small)'
         required: true
@@ -35,17 +36,17 @@ on:
           - '3'
         default: '1'
       seed:
-        description: 'Optional Special Seed (e.g. getfixedboi, fortheworthy, 05162020 - leave empty for normal)'
+        description: 'Epic World Seed (05162020 = Drunk World Both Evils/Ores, getfixedboi = Zenith Chaos, fortheworthy = Hardcore)'
         required: false
-        default: ''
+        default: '05162020'
       tunnel_provider:
-        description: 'Free Tunnel Provider (bore = 100% Free Zero Setup, pinggy = Free SSH, playit = Free Claim Link)'
+        description: 'Tunnel Provider (playit = Free Static IP + Low Lag if PLAYIT_SECRET_KEY set, bore = Free Zero-Setup, pinggy = Asia SSH)'
         required: true
         type: choice
         options:
           - bore
-          - pinggy
           - playit
+          - pinggy
         default: bore
       auto_restart:
         description: 'Enable 24/7 Infinite Auto-Restart Loop'
@@ -83,20 +84,20 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y curl unzip jq libatomic1 netcat-openbsd coreutils openssh-client
 
-      - name: 🧩 Setup .NET 8 Runtime (tModLoader Mode)
-        if: github.event.inputs.server_mode == 'tmodloader'
+      - name: 🧩 Setup .NET 8 Runtime (tModLoader & TShock)
+        if: github.event.inputs.server_mode == 'tmodloader' || github.event.inputs.server_mode == 'tshock-1458' || github.event.inputs.server_mode == ''
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: 🎮 Launch Terraria Dedicated Server & Free Tunnel
+      - name: 🎮 Launch Terraria Dedicated Server & Tunnel
         env:
-          SERVER_MODE: ${{ github.event.inputs.server_mode || 'vanilla-1461' }}
+          SERVER_MODE: ${{ github.event.inputs.server_mode || 'tshock-1458' }}
           TERRARIA_VERSION: '1461'
-          WORLD_NAME: ${{ github.event.inputs.world_name || 'FilmFeed_Large_World' }}
+          WORLD_NAME: ${{ github.event.inputs.world_name || 'FilmFeed_Epic_World' }}
           WORLD_SIZE: ${{ github.event.inputs.world_size || '3' }}
           DIFFICULTY: ${{ github.event.inputs.difficulty || '1' }}
-          WORLD_SEED: ${{ github.event.inputs.seed || '' }}
+          WORLD_SEED: ${{ github.event.inputs.seed || '05162020' }}
           TUNNEL_PROVIDER: ${{ github.event.inputs.tunnel_provider || 'bore' }}
           PLAYIT_SECRET_KEY: ${{ secrets.PLAYIT_SECRET_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -104,16 +105,16 @@ jobs:
           chmod +x scripts/start_server.sh scripts/tunnel.sh
           ./scripts/start_server.sh
 
-      - name: 💾 Save & Push Persistent World Files
+      - name: 💾 Save & Push Persistent World & TShock Files
         if: always()
         run: |
           git config --global user.name "Terraria-Cloud-Bot"
           git config --global user.email "bot@terraria-server.cloud"
-          git add worlds/ mods/
-          if git status --porcelain worlds/ mods/ | grep -qE 'worlds/|mods/'; then
-            git commit -m "chore(save): auto-save world state [$(date -u +'%Y-%m-%d %H:%M:%S UTC')]"
+          git add worlds/ mods/ tshock/
+          if git status --porcelain worlds/ mods/ tshock/ | grep -qE 'worlds/|mods/|tshock/'; then
+            git commit -m "chore(save): auto-save world & tshock state [$(date -u +'%Y-%m-%d %H:%M:%S UTC')]"
             git push origin main || (git pull --rebase origin main && git push origin main)
-            echo "✅ World save pushed to GitHub!"
+            echo "✅ World & TShock data pushed to GitHub!"
           else
             echo "ℹ️ No world changes detected."
           fi
@@ -122,11 +123,11 @@ jobs:
         if: always() && !cancelled() && (github.event.inputs.auto_restart != 'false')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IN_MODE: ${{ github.event.inputs.server_mode || 'vanilla-1461' }}
-          IN_WORLD: ${{ github.event.inputs.world_name || 'FilmFeed_Large_World' }}
+          IN_MODE: ${{ github.event.inputs.server_mode || 'tshock-1458' }}
+          IN_WORLD: ${{ github.event.inputs.world_name || 'FilmFeed_Epic_World' }}
           IN_SIZE: ${{ github.event.inputs.world_size || '3' }}
           IN_DIFF: ${{ github.event.inputs.difficulty || '1' }}
-          IN_SEED: ${{ github.event.inputs.seed || '' }}
+          IN_SEED: ${{ github.event.inputs.seed || '05162020' }}
           IN_TUNNEL: ${{ github.event.inputs.tunnel_provider || 'bore' }}
         run: |
           echo "🚀 Dispatching next 24/7 server cycle..."

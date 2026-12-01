@@ -1,39 +1,19 @@
-# 🌲 Terraria 1.4.6.1 & Modded 24/7 Cloud Server
+# 🌲 Terraria TShock 6.2.1 & Epic Large World 24/7 Cloud Server
 
-![Terraria 1.4.6.1](https://img.shields.io/badge/Terraria-1.4.6.1-green.svg)
-![World Size](https://img.shields.io/badge/World-Large%20(8400x2400)-blue.svg)
-![Free Tunnel](https://img.shields.io/badge/Tunnel-bore.pub%20(100%25%20Free)-orange.svg)
-![Zero PC Load](https://img.shields.io/badge/Local%20PC-0%25%20Load-success.svg)
+👉 **Live IP & Port:** [SERVER_STATUS.md](./SERVER_STATUS.md)
 
-ඔබගේ ලැප්ටොප් පරිගණකයට **කිසිදු file එකක් download නොකර**, කිසිදු **API key හෝ මුදල් ගෙවීමකින් තොරව**, GitHub Actions Cloud Runners මත 24/7 ධාවනය වන Terraria Dedicated Server එක!
+## ✨ අලුත් Features
+1. **TShock v6.2.1 (Terraria 1.4.5.8):** `/setup`, `/register`, `/login`, anti-grief, warps, admin commands, සහ persistent SQLite database (`tshock/` folder එකේ save වේ). *(1.4.6.1 clients සඳහා `vanilla-1461` තෝරන්න).*
+2. **Epic Large World Seeds (`05162020` Default):**
+   * `05162020` (**Drunk World**): Corruption සහ Crimson දෙකම + සියලුම Ores + Giant Living Trees + Party Girl starter + rich loot!
+   * `getfixedboi` (**Zenith Seed**): Secret seeds ඔක්කොම එකතු වුණු ultra-chaos world එක.
+3. **Smooth Performance (`npcstream=15`):** Enemy rubber-banding / stutter අවම කර ඇත.
 
-👉 **Live IP & Port එක බැලීමට:** [SERVER_STATUS.md](./SERVER_STATUS.md) (හෝ **Actions -> Summary** බලන්න).
-
----
-
-## 🛠️ Modes & Mods තෝරාගැනීම
-
-1. **`vanilla-1461` (Default - Terraria 1.4.6.1):**
-   * නිල Terraria `1.4.6.1` PC / Mobile clients සඳහා **Large World (8400x2400)**.
-   * *Optional Mod-like Gameplay:* `seed` එකට `getfixedboi` (Zenith Mega-Seed) හෝ `fortheworthy` දමා Modpack එකක් වැනි අත්දැකීමක් 1.4.6.1 තුළම ලබාගත හැක.
-2. **`tmodloader` (Real Mods Mode):**
-   * **tModLoader Dedicated Server** (MagicStorage, BossChecklist, RecipeBrowser ස්වයංක්‍රීයව GitHub Releases වලින් cloud එකට download වේ! ඔබට අවශ්‍ය වෙනත් `.tmod` files ඇත්නම් `mods/` folder එකට upload කළ හැක).
-   * *සටහන:* tModLoader ධාවනය වන්නේ 1.4.4.9 මත නිසා, මෙම mode එකේදී Steam හි **tModLoader** මඟින් join විය යුතුය (1.4.6.1 client එකෙන් connect වන විට `vanilla-1461` භාවිතා කරන්න).
-
----
-
-## 🌐 100% නොමිලේ Tunnel (No Payment / No API Key!)
-
-* **Default (`bore.pub`):** කිසිදු Account එකක්, API Key එකක් හෝ Credit Card එකක් අවශ්‍ය නොවේ! Server එක start වූ සැණින් `bore.pub:<PORT>` ලෙස Live IP සහ Port එක **SERVER_STATUS.md** සහ **Actions Summary** හි පෙන්වයි.
-* **Backup (`pinggy`):** `pinggy.io` SSH TCP tunnel.
-* **Playit.gg (`playit`):** Playit.gg වල API key ගන්න ගෙවන්න අවශ්‍ය නෑ — `tunnel_provider: playit` දුන්නම console එකේ free claim link එකක් එනවා, නමුත් **`bore.pub` තෝරා තැබීමෙන් කිසිම step එකක් නැතිව කෙලින්ම connect වෙන්න පුළුවන්!**
-
----
-
-## 🚀 Start කරන ආකාරය & Connect වන ආකාරය
-
-1. **Actions** -> **Terraria 24/7 Dedicated Server** -> **Run workflow** click කරන්න.
-2. විනාඩි 1-2 කින් [SERVER_STATUS.md](./SERVER_STATUS.md) file එකේ හෝ Actions run එකේ **Summary** හි ඇති:
-   * **Server IP:** `bore.pub`
-   * **Port:** (එහි පෙන්වන අංක 5 ක Port එක, උදා: `41234`)
-3. Terraria Game එකේ **Multiplayer -> Join via IP** ගොස් එම IP සහ Port එක ගසා Join වන්න!
+## 🌐 සැමවිටම එකම Static IP + Port එකක් ගන්නේ කොහොමද? (100% Free!)
+`bore.pub` වල restart වෙන හැම වෙලාවෙම port එක වෙනස් වෙනවා + US server නිසා ping වැඩියි. **හැමදාම එකම IP + Port එකයි, අඩු Ping (Asia Anycast) එකයි නොමිලේ ගන්න:**
+1. [playit.gg](https://playit.gg) එකේ **Free Account** එකක් හදන්න (සල්ලි/Card මොකුත් ඕන නෑ, API key හදන්න ඕනෙත් නෑ).
+2. **Agents -> Create Agent (Docker / Linux)** ගිහින් **Agent Secret Key** එක copy කරගන්න (නැත්නම් Agents -> Create Tunnel -> Terraria TCP+UDP 7777 add කරන්න).
+3. මේ GitHub Repo එකේ **Settings -> Secrets and variables -> Actions -> New repository secret** ගිහින්:
+   * Name: `PLAYIT_SECRET_KEY`
+   * Value: Copy කරගත් Agent Secret Key එක paste කරන්න.
+4. දැන් හැම restart එකකදීම එකම static IP + Port එක ලැබේවි, lag එකත් ගොඩක් අඩු වේවි!

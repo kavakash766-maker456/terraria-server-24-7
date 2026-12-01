@@ -9,6 +9,11 @@ echo "=========================================================="
 mkdir -p bin
 rm -f /tmp/server_endpoint.txt
 
+resolve_ipv4() {
+    local host="$1"
+    getent ahostsv4 "$host" 2>/dev/null | awk '{print $1; exit}' || echo "$host"
+}
+
 start_bore() {
     echo "⚡ Downloading bore v0.6.0 (Free, No API Key, No Account)..."
     curl -sSL -o /tmp/bore.tar.gz "https://github.com/ekzhang/bore/releases/download/v0.6.0/bore-v0.6.0-x86_64-unknown-linux-musl.tar.gz"
@@ -23,8 +28,9 @@ start_bore() {
         if grep -q "listening at bore.pub:" /tmp/bore.log 2>/dev/null; then
             ADDR=$(grep -oE "bore\.pub:[0-9]+" /tmp/bore.log | head -n 1)
             HOST="bore.pub"
+            IPV4=$(resolve_ipv4 "$HOST")
             PORT=$(echo "$ADDR" | cut -d: -f2)
-            echo "${HOST}|${PORT}|bore.pub (Free TCP)|${BORE_PID}" > /tmp/server_endpoint.txt
+            echo "${HOST}|${IPV4}|${PORT}|bore.pub (Free Dynamic TCP)|${BORE_PID}" > /tmp/server_endpoint.txt
             return 0
         fi
         sleep 1
@@ -34,16 +40,17 @@ start_bore() {
 }
 
 start_pinggy() {
-    echo "⚡ Starting Pinggy TCP Tunnel over SSH (Free, No API Key)..."
-    ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -p 443 -R0:localhost:7777 tcp@free.pinggy.io > /tmp/pinggy.log 2>&1 &
+    echo "⚡ Starting Pinggy Asia-Pacific TCP Tunnel over SSH (Free, No API Key)..."
+    ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -p 443 -R0:localhost:7777 tcp@ap.free.pinggy.io > /tmp/pinggy.log 2>&1 &
     PINGGY_PID=$!
 
     for i in $(seq 1 15); do
         if grep -qE "tcp://[a-zA-Z0-9.-]+:[0-9]+" /tmp/pinggy.log 2>/dev/null; then
             RAW=$(grep -oE "tcp://[a-zA-Z0-9.-]+:[0-9]+" /tmp/pinggy.log | head -n 1 | sed 's|tcp://||')
             HOST=$(echo "$RAW" | cut -d: -f1)
+            IPV4=$(resolve_ipv4 "$HOST")
             PORT=$(echo "$RAW" | cut -d: -f2)
-            echo "${HOST}|${PORT}|pinggy.io (Free TCP)|${PINGGY_PID}" > /tmp/server_endpoint.txt
+            echo "${HOST}|${IPV4}|${PORT}|pinggy.io Asia (Free TCP)|${PINGGY_PID}" > /tmp/server_endpoint.txt
             return 0
         fi
         sleep 1
@@ -53,7 +60,7 @@ start_pinggy() {
 }
 
 start_playit() {
-    echo "⚡ Downloading Playit.gg agent (Free Claim Mode)..."
+    echo "⚡ Downloading Playit.gg agent (Free Static IP + Low-Lag Global Anycast)..."
     curl -sSL -o bin/playit "https://github.com/playit-cloud/playit-agent/releases/latest/download/playit-linux-amd64"
     chmod +x bin/playit
 
@@ -63,13 +70,29 @@ start_playit() {
         ./bin/playit run > /tmp/playit.log 2>&1 &
     fi
     PLAYIT_PID=$!
-    sleep 6
-    CLAIM=$(grep -oE "https://playit\.gg/claim/[a-zA-Z0-9_-]+" /tmp/playit.log | head -n 1 || echo "See logs")
-    echo "playit.gg|7777|playit.gg ($CLAIM)|${PLAYIT_PID}" > /tmp/server_endpoint.txt
+
+    for i in $(seq 1 12); do
+        if grep -qE "playit\.gg/claim/|[a-zA-Z0-9.-]+\.(ply\.gg|joinmc\.link):[0-9]+" /tmp/playit.log 2>/dev/null; then
+            break
+        fi
+        sleep 1
+    done
+
+    TUNNEL_ADDR=$(grep -oE "[a-zA-Z0-9.-]+\.(ply\.gg|joinmc\.link):[0-9]+" /tmp/playit.log | head -n 1 || true)
+    if [ -n "$TUNNEL_ADDR" ]; then
+        HOST=$(echo "$TUNNEL_ADDR" | cut -d: -f1)
+        IPV4=$(resolve_ipv4 "$HOST")
+        PORT=$(echo "$TUNNEL_ADDR" | cut -d: -f2)
+        echo "${HOST}|${IPV4}|${PORT}|Playit.gg Static Tunnel (Low Lag)|${PLAYIT_PID}" > /tmp/server_endpoint.txt
+        return 0
+    fi
+
+    CLAIM=$(grep -oE "https://playit\.gg/claim/[a-zA-Z0-9_-]+" /tmp/playit.log | head -n 1 || echo "Check Actions Logs")
+    echo "playit.gg|Check Playit Dashboard|7777|Playit.gg Free Claim: $CLAIM|${PLAYIT_PID}" > /tmp/server_endpoint.txt
     return 0
 }
 
-if [ "$PROVIDER" = "playit" ] || [ -n "$PLAYIT_SECRET_KEY" ]; then
+if [ -n "$PLAYIT_SECRET_KEY" ] || [ "$PROVIDER" = "playit" ]; then
     start_playit || start_bore || start_pinggy
 elif [ "$PROVIDER" = "pinggy" ]; then
     start_pinggy || start_bore
@@ -78,12 +101,13 @@ else
 fi
 
 if [ -f /tmp/server_endpoint.txt ]; then
-    IFS='|' read -r HOST PORT LABEL TPID < /tmp/server_endpoint.txt
+    IFS='|' read -r HOST IPV4 PORT LABEL TPID < /tmp/server_endpoint.txt
     echo "=========================================================="
     echo "🚀 TUNNEL CONNECTED!"
-    echo "📡 Server IP/Host: $HOST"
-    echo "🔌 Server Port:    $PORT"
-    echo "🛡️ Provider:       $LABEL"
+    echo "📡 Domain Host:   $HOST"
+    echo "🔢 Numeric IPv4:  $IPV4"
+    echo "🔌 Server Port:   $PORT"
+    echo "🛡️ Provider:      $LABEL"
     echo "=========================================================="
 else
     echo "❌ Failed to open any tunnel."

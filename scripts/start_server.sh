@@ -2,21 +2,21 @@
 set -e
 
 REPO_ROOT="$(pwd)"
-SERVER_MODE="${SERVER_MODE:-vanilla-1461}"
+SERVER_MODE="${SERVER_MODE:-tshock-1458}"
 VERSION="${TERRARIA_VERSION:-1461}"
-WORLD_NAME="${WORLD_NAME:-FilmFeed_Large_World}"
+WORLD_NAME="${WORLD_NAME:-FilmFeed_Epic_World}"
 WORLD_SIZE="${WORLD_SIZE:-3}"
 DIFFICULTY="${DIFFICULTY:-1}"
-WORLD_SEED="${WORLD_SEED:-}"
+WORLD_SEED="${WORLD_SEED:-05162020}"
 
 echo "=========================================================="
 echo "🎮 FilmFeed Terraria 24/7 Cloud Server"
-echo "   Mode: $SERVER_MODE | World: $WORLD_NAME (Size=$WORLD_SIZE, Diff=$DIFFICULTY)"
+echo "   Mode: $SERVER_MODE | World: $WORLD_NAME (Size=$WORLD_SIZE, Diff=$DIFFICULTY, Seed=$WORLD_SEED)"
 echo "=========================================================="
 
-mkdir -p "$REPO_ROOT/bin" "$REPO_ROOT/worlds" "$REPO_ROOT/config" "$REPO_ROOT/mods"
+mkdir -p "$REPO_ROOT/bin" "$REPO_ROOT/worlds" "$REPO_ROOT/config" "$REPO_ROOT/mods" "$REPO_ROOT/tshock"
 
-# 1. Generate runtime serverconfig.txt with ABSOLUTE paths so worlds ALWAYS save to repo/worlds/
+# 1. Generate runtime serverconfig.txt with ABSOLUTE paths and smooth npcstream=15
 ACTIVE_CFG="/tmp/active_serverconfig.txt"
 cat > "$ACTIVE_CFG" <<EOF
 world=${REPO_ROOT}/worlds/${WORLD_NAME}.wld
@@ -26,23 +26,41 @@ difficulty=${DIFFICULTY}
 maxplayers=16
 port=7777
 password=
-motd=🔥 Welcome to FilmFeed 24/7 Terraria Server! Persistent Large World.
+motd=🔥 Welcome to FilmFeed 24/7 Terraria Server! Persistent Epic Large World.
 worldpath=${REPO_ROOT}/worlds
 banlist=${REPO_ROOT}/config/banlist.txt
 secure=1
 upnp=0
-npcstream=60
+npcstream=15
 priority=1
 language=en-US
 EOF
 
 if [ -n "$WORLD_SEED" ]; then
     echo "seed=${WORLD_SEED}" >> "$ACTIVE_CFG"
-    echo "🌱 Custom Seed Active: $WORLD_SEED"
+    echo "🌱 Custom Epic Seed Active: $WORLD_SEED"
 fi
 
-# 2. Download & Prepare Server Binary (Vanilla 1.4.6.1 or tModLoader with Mods)
-if [ "$SERVER_MODE" = "tmodloader" ]; then
+# 2. Download & Prepare Server Binary (TShock 6.2.1 / Vanilla 1.4.6.1 / tModLoader)
+if [ "$SERVER_MODE" = "tshock-1458" ]; then
+    echo "⚡ Preparing TShock v6.2.1 (for Terraria 1.4.5.8)..."
+    TSHOCK_DIR="$REPO_ROOT/bin/tshock"
+    mkdir -p "$TSHOCK_DIR"
+    if [ ! -f "$TSHOCK_DIR/TShock.Server" ]; then
+        TSHOCK_URL="https://github.com/Pryaxis/TShock/releases/download/v6.2.1/TShock-6.2.1-for-Terraria-1.4.5.8-linux-x64-Release.zip"
+        echo "⬇️ Downloading TShock from: $TSHOCK_URL"
+        curl -sSL -o /tmp/tshock.zip "$TSHOCK_URL"
+        unzip -q -o /tmp/tshock.zip -d "$TSHOCK_DIR"
+        rm -f /tmp/tshock.zip
+        chmod +x "$TSHOCK_DIR/TShock.Server" 2>/dev/null || true
+    fi
+    # Link persistent tshock/ folder from repo root so accounts, warps & permissions survive restarts
+    rm -rf "$TSHOCK_DIR/tshock"
+    ln -s "$REPO_ROOT/tshock" "$TSHOCK_DIR/tshock"
+    SERVER_CMD="$TSHOCK_DIR/TShock.Server -config $ACTIVE_CFG"
+    SERVER_WORKDIR="$TSHOCK_DIR"
+
+elif [ "$SERVER_MODE" = "tmodloader" ]; then
     echo "🧩 Preparing tModLoader Dedicated Server + Direct GitHub Mods..."
     TML_DIR="$REPO_ROOT/bin/tmodloader"
     mkdir -p "$TML_DIR" "$REPO_ROOT/mods"
@@ -55,7 +73,6 @@ if [ "$SERVER_MODE" = "tmodloader" ]; then
         rm -f /tmp/tModLoader.zip
     fi
 
-    # Download verified direct .tmod releases (MagicStorage, BossChecklist, RecipeBrowser) if mods folder empty
     if ! ls "$REPO_ROOT/mods"/*.tmod >/dev/null 2>&1; then
         echo "⬇️ Downloading curated QoL Modpack (.tmod)..."
         for MOD_REPO in "blushiemagic/MagicStorage" "JavidPack/BossChecklist" "JavidPack/RecipeBrowser"; do
@@ -68,7 +85,6 @@ if [ "$SERVER_MODE" = "tmodloader" ]; then
         done
     fi
 
-    # Build enabled.json
     echo "[" > "$REPO_ROOT/mods/enabled.json"
     FIRST=1
     for f in "$REPO_ROOT/mods"/*.tmod; do
@@ -112,8 +128,8 @@ FIFO_PIPE="/tmp/terraria_fifo"
 rm -f "$FIFO_PIPE"
 mkfifo "$FIFO_PIPE"
 
-# 4. Launch Terraria Server FIRST with clean milestone-filtered logging (fixes 97.6% log choke!)
-echo "🚀 Starting Terraria Server & generating/loading Large World..."
+# 4. Launch Server with 10% milestone filter (prevents log choke!)
+echo "🚀 Starting Server & generating/loading Epic Large World..."
 (
     cd "$SERVER_WORKDIR"
     stdbuf -oL $SERVER_CMD < "$FIFO_PIPE" 2>&1
@@ -136,16 +152,15 @@ echo "🚀 Starting Terraria Server & generating/loading Large World..."
 ' &
 LOG_PID=$!
 
-# Keep FIFO pipe open
 exec 3> "$FIFO_PIPE"
 
-# 5. Wait until Terraria Server is actually listening on port 7777 (max 4 minutes for Large Worldgen)
-echo "⏳ Waiting for Large World generation & port 7777 readiness..."
+# 5. Wait until Server binds port 7777
+echo "⏳ Waiting for Epic World generation & port 7777 readiness..."
 READY=0
 for i in $(seq 1 120); do
     if nc -z 127.0.0.1 7777 2>/dev/null || grep -qE "Listening on port 7777|Server started" /tmp/terraria_raw.log 2>/dev/null; then
         READY=1
-        echo "✅ World ready! Terraria Server is listening on port 7777!"
+        echo "✅ World ready! Server is listening on port 7777!"
         break
     fi
     sleep 2
@@ -156,23 +171,30 @@ if [ $READY -eq 0 ]; then
     tail -n 30 /tmp/terraria_raw.log || true
 fi
 
-# 6. Now start the FREE TCP Tunnel cleanly after worldgen spam is over!
+# 6. Start Tunnel cleanly after worldgen finishes
 chmod +x "$REPO_ROOT/scripts/tunnel.sh"
 "$REPO_ROOT/scripts/tunnel.sh"
 
+# Extract TShock /setup code if present
+TSHOCK_SETUP=$(grep -oE "/setup [0-9]+" /tmp/terraria_raw.log | head -n 1 || true)
+
 # 7. Publish Live Connection Info to GitHub Summary & SERVER_STATUS.md
 if [ -f /tmp/server_endpoint.txt ]; then
-    IFS='|' read -r HOST PORT LABEL TPID < /tmp/server_endpoint.txt
+    IFS='|' read -r HOST IPV4 PORT LABEL TPID < /tmp/server_endpoint.txt
     if [ -n "$GITHUB_STEP_SUMMARY" ]; then
         {
             echo "## 🎮 Terraria Server is ONLINE!"
             echo "| Setting | Value |"
             echo "| :--- | :--- |"
-            echo "| **Server IP / Host** | \`$HOST\` |"
+            echo "| **Numeric IPv4 (Recommended)** | \`$IPV4\` |"
+            echo "| **Domain Host** | \`$HOST\` |"
             echo "| **Port** | \`$PORT\` |"
             echo "| **Mode** | \`$SERVER_MODE\` |"
-            echo "| **World** | \`$WORLD_NAME\` (Size: \`$WORLD_SIZE\`, Difficulty: \`$DIFFICULTY\`) |"
+            echo "| **World & Seed** | \`$WORLD_NAME\` (Seed: \`${WORLD_SEED:-random}\`) |"
             echo "| **Tunnel** | $LABEL |"
+            if [ -n "$TSHOCK_SETUP" ]; then
+                echo "| **TShock Admin Setup** | \`$TSHOCK_SETUP\` |"
+            fi
         } >> "$GITHUB_STEP_SUMMARY"
     fi
 
@@ -183,15 +205,17 @@ if [ -f /tmp/server_endpoint.txt ]; then
 
 | Connect Info | Value |
 | :--- | :--- |
-| **Server IP / Host** | \`$HOST\` |
+| **Numeric IPv4 (Best for Game)** | \`$IPV4\` |
+| **Domain Host** | \`$HOST\` |
 | **Port** | \`$PORT\` |
 | **Mode** | \`$SERVER_MODE\` |
-| **World** | \`$WORLD_NAME\` (Large World) |
+| **World** | \`$WORLD_NAME\` (Large World, Seed: \`${WORLD_SEED:-random}\`) |
 | **Tunnel** | $LABEL |
+$(if [ -n "$TSHOCK_SETUP" ]; then echo "| **TShock Admin Setup Command** | \`$TSHOCK_SETUP\` |"; fi)
 
 ### How to Join:
 1. Open Terraria -> **Multiplayer** -> **Join via IP**
-2. Enter IP: \`$HOST\`
+2. Enter IP: \`$IPV4\` (or \`$HOST\`)
 3. Enter Port: \`$PORT\`
 EOF
 
@@ -199,15 +223,15 @@ EOF
     git config --global user.email "bot@terraria-server.cloud"
     git add "$REPO_ROOT/SERVER_STATUS.md"
     if git status --porcelain "$REPO_ROOT/SERVER_STATUS.md" | grep -q "SERVER_STATUS.md"; then
-        git commit -m "chore(status): update live server IP $HOST:$PORT"
+        git commit -m "chore(status): update live server IP $IPV4:$PORT"
         git push origin main || (git pull --rebase origin main && git push origin main) || true
     fi
 fi
 
-# 8. Watchdog & Auto-Save Loop (Runs 5.5 hours, then saves world cleanly and loops!)
+# 8. Watchdog & Auto-Save Loop (5.5 hours)
 START_TIME=$(date +%s)
-MAX_RUN_SECONDS=19800 # 5 hours 30 minutes
-SAVE_INTERVAL=600     # Auto-save every 10 minutes
+MAX_RUN_SECONDS=19800
+SAVE_INTERVAL=600
 LAST_SAVE=$START_TIME
 
 echo "⏱️ Server running! Watchdog active for 5h 30m cycle."

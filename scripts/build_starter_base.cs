@@ -154,21 +154,14 @@ class StarterBaseBuilder
         try { Lang.InitializeLegacyLocalization(); } catch (Exception ex) { Console.WriteLine("Lang note: " + ex.Message); }
 
         TMain m = new TMain();
-        try
+        try { Terraria.ID.ContentSamples.Initialize(); Console.WriteLine("ContentSamples.Initialize OK"); }
+        catch (Exception ex) { Console.WriteLine("ContentSamples ERR: " + ex.ToString()); }
+
+        MethodInfo initAlmost = typeof(TMain).GetMethod("Initialize_AlmostEverything", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        if (initAlmost != null)
         {
-            m.Initialize();
-            Console.WriteLine("Main.Initialize OK");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Main.Initialize ERR: " + ex.ToString());
-            try { Terraria.ID.ContentSamples.Initialize(); } catch {}
-            MethodInfo initAlmost = typeof(TMain).GetMethod("Initialize_AlmostEverything", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            if (initAlmost != null)
-            {
-                try { initAlmost.Invoke(m, null); Console.WriteLine("Initialize_AlmostEverything OK"); }
-                catch (Exception ex2) { Console.WriteLine("InitAlmost ERR: " + (ex2.InnerException != null ? ex2.InnerException.ToString() : ex2.ToString())); }
-            }
+            try { initAlmost.Invoke(m, null); Console.WriteLine("Initialize_AlmostEverything OK"); }
+            catch (Exception ex2) { Console.WriteLine("InitAlmost ERR: " + (ex2.InnerException != null ? ex2.InnerException.ToString() : ex2.ToString())); }
         }
 
         Console.WriteLine("Loading Terraria 1.4.6.1 world: " + worldPath + " (tile!=null: " + (TMain.tile != null) + ", maxTilesX=" + TMain.maxTilesX + ")");

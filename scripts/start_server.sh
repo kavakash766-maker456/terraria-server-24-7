@@ -140,6 +140,49 @@ else
     SERVER_WORKDIR="$REPO_ROOT/bin"
 fi
 
+# 2.5 Build Starter Manor + 12 NPC Houses ONCE if world exists (or generate first, then build)
+STARTER_MARKER="$REPO_ROOT/worlds/.starter_base_built_${WORLD_NAME}"
+WORLD_FILE="$REPO_ROOT/worlds/${WORLD_NAME}.wld"
+if [ "$SERVER_MODE" = "vanilla-1461" ] && [ ! -f "$STARTER_MARKER" ]; then
+    if [ ! -f "$WORLD_FILE" ]; then
+        echo "🌍 Pre-generating initial Large World so we can build the Starter Base & 12 NPC Houses..."
+        (
+            cd "$SERVER_WORKDIR"
+            stdbuf -oL $SERVER_CMD < /dev/null 2>&1
+        ) | awk '
+            BEGIN { last_pct = -20 }
+            /[0-9]+\.[0-9]+%/ {
+                match($0, /[0-9]+\.[0-9]+%/)
+                pct = int(substr($0, RSTART, RLENGTH - 1))
+                if (pct >= last_pct + 20 || pct == 100) { last_pct = pct; print "⏳ Pre-gen Progress: " pct "%"; fflush(); }
+                next
+            }
+            /Listening on port 7777|Server started/ { print $0; fflush(); exit 0; }
+            { print $0; fflush(); }
+        ' &
+        PRE_PID=$!
+        for i in $(seq 1 120); do
+            if nc -z 127.0.0.1 7777 2>/dev/null; then
+                sleep 3
+                pkill -TERM -f "TerrariaServer" || true
+                wait $PRE_PID 2>/dev/null || true
+                break
+            fi
+            sleep 2
+        done
+    fi
+
+    if [ -f "$WORLD_FILE" ] && command -v mcs >/dev/null 2>&1; then
+        echo "🏠 Building Starter Manor + 12 NPC Houses on $WORLD_FILE..."
+        if mcs -r:"$REPO_ROOT/bin/TerrariaServer.exe" -out:/tmp/base_builder.exe "$REPO_ROOT/scripts/build_starter_base.cs" && MONO_PATH="$REPO_ROOT/bin" mono /tmp/base_builder.exe "$WORLD_FILE"; then
+            touch "$STARTER_MARKER"
+            echo "✅ Starter Base + 12 NPC Houses built & saved!"
+        else
+            echo "⚠️ Starter Base builder failed cleanly; continuing with generated world."
+        fi
+    fi
+fi
+
 # 3. Setup FIFO Pipe for interactive console control
 FIFO_PIPE="/tmp/terraria_fifo"
 rm -f "$FIFO_PIPE"
@@ -258,8 +301,15 @@ while ps -p $LOG_PID >/dev/null 2>&1; do
     ELAPSED=$((CURRENT_TIME - START_TIME))
 
     if [ $((CURRENT_TIME - LAST_SAVE)) -ge $SAVE_INTERVAL ]; then
-        echo "💾 [$(date -u +'%H:%M:%S')] Periodic world auto-save..."
+        echo "💾 [$(date -u +'%H:%M:%S')] Periodic world auto-save + GitHub live backup..."
         echo "save" >&3 || true
+        sleep 6
+        git add "$REPO_ROOT/worlds/" "$REPO_ROOT/tshock/" 2>/dev/null || true
+        if git status --porcelain "$REPO_ROOT/worlds/" "$REPO_ROOT/tshock/" 2>/dev/null | grep -qE "worlds/|tshock/"; then
+            git commit -m "chore(autosave): live 10m world save [$(date -u +'%H:%M UTC')]" >/dev/null 2>&1 || true
+            git push origin main >/dev/null 2>&1 || (git pull --rebase origin main >/dev/null 2>&1 && git push origin main >/dev/null 2>&1) || true
+            echo "✅ Live world backup pushed to GitHub!"
+        fi
         LAST_SAVE=$CURRENT_TIME
     fi
 

@@ -53,8 +53,6 @@ on:
         required: true
         type: boolean
         default: true
-  schedule:
-    - cron: '0 */6 * * *'
   repository_dispatch:
     types: [restart_terraria_server]
 
@@ -65,7 +63,7 @@ permissions:
 
 concurrency:
   group: terraria-active-server
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   run-server:
@@ -82,7 +80,7 @@ jobs:
       - name: 🛠️ Install Cloud Runner Dependencies
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y curl unzip jq libatomic1 netcat-openbsd coreutils openssh-client
+          sudo apt-get install -y curl unzip jq libatomic1 netcat-openbsd coreutils openssh-client mono-devel
 
       - name: 🧩 Setup .NET 8 Runtime (tModLoader & TShock)
         if: github.event.inputs.server_mode == 'tmodloader' || github.event.inputs.server_mode == 'tshock-1458' || github.event.inputs.server_mode == ''

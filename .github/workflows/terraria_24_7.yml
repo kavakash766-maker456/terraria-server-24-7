@@ -102,8 +102,11 @@ jobs:
           WORLD_FILE="worlds/${WORLD_NAME}.wld"
           if [ ! -f "$MARKER" ] && [ -f "$WORLD_FILE" ]; then
             echo "🏠 Compiling & running Starter Base Builder on $WORLD_FILE..."
-            mcs -r:bin/TerrariaServer.exe -r:bin/FNA.dll -out:/tmp/base_builder.exe scripts/build_starter_base.cs
-            MONO_PATH=bin mono /tmp/base_builder.exe "$WORLD_FILE"
+            rm -rf /tmp/builder_libs && mkdir -p /tmp/builder_libs
+            cp bin/TerrariaServer.exe bin/*.dll /tmp/builder_libs/ 2>/dev/null || true
+            rm -f /tmp/builder_libs/mscorlib.dll /tmp/builder_libs/System*.dll /tmp/builder_libs/Mono.*.dll /tmp/builder_libs/Microsoft.*.dll
+            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/base_builder.exe scripts/build_starter_base.cs
+            MONO_PATH=/tmp/builder_libs mono /tmp/base_builder.exe "$WORLD_FILE"
             touch "$MARKER"
             git config --global user.name "Terraria-Cloud-Bot"
             git config --global user.email "bot@terraria-server.cloud"

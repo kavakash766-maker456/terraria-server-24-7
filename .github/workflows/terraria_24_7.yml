@@ -129,6 +129,21 @@ jobs:
             git commit -m "feat(world): add Tree Castle with Chest Vault next to spawn" || true
             git push origin main || (git pull --rebase origin main && git push origin main) || true
           fi
+          ZOO_MARKER="worlds/.zoo_hell_built_${WORLD_NAME}"
+          if [ ! -f "$ZOO_MARKER" ] && [ -f "$WORLD_FILE" ]; then
+            echo "🦁 Compiling & running Zoo + Underworld Castle Builder on $WORLD_FILE..."
+            rm -rf /tmp/builder_libs && mkdir -p /tmp/builder_libs
+            cp bin/TerrariaServer.exe bin/*.dll /tmp/builder_libs/ 2>/dev/null || true
+            rm -f /tmp/builder_libs/mscorlib.dll /tmp/builder_libs/System*.dll /tmp/builder_libs/Mono.*.dll /tmp/builder_libs/Microsoft.*.dll
+            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/zoo_hell_builder.exe scripts/build_zoo_and_hell.cs
+            MONO_PATH=/tmp/builder_libs mono /tmp/zoo_hell_builder.exe "$WORLD_FILE"
+            touch "$ZOO_MARKER"
+            git config --global user.name "Terraria-Cloud-Bot"
+            git config --global user.email "bot@terraria-server.cloud"
+            git add worlds/
+            git commit -m "feat(world): add Zoo Sanctuary + Lit Hellevator + Underworld Castle + 1-Way Teleporter" || true
+            git push origin main || (git pull --rebase origin main && git push origin main) || true
+          fi
 
       - name: 🧩 Setup .NET 8 Runtime (tModLoader & TShock)
         if: github.event.inputs.server_mode == 'tmodloader' || github.event.inputs.server_mode == 'tshock-1458' || github.event.inputs.server_mode == ''

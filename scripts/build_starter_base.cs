@@ -118,7 +118,22 @@ class StarterBaseBuilder
             }
             return null;
         };
+        InitProgram();
         return Run(args);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void InitProgram()
+    {
+        string saveDir = Path.GetFullPath("worlds");
+        Type prog = _terraAsm.GetType("Terraria.Program");
+        if (prog != null)
+        {
+            FieldInfo f = prog.GetField("SavePath", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (f != null) f.SetValue(null, saveDir);
+            PropertyInfo p = prog.GetProperty("SavePath", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (p != null && p.CanWrite) p.SetValue(null, saveDir, null);
+        }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

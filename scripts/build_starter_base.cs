@@ -126,14 +126,11 @@ class StarterBaseBuilder
     static void InitProgram()
     {
         string saveDir = Path.GetFullPath("worlds");
-        Type prog = _terraAsm.GetType("Terraria.Program");
-        if (prog != null)
-        {
-            FieldInfo f = prog.GetField("SavePath", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-            if (f != null) f.SetValue(null, saveDir);
-            PropertyInfo p = prog.GetProperty("SavePath", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-            if (p != null && p.CanWrite) p.SetValue(null, saveDir, null);
-        }
+        Type prog = typeof(Terraria.Program);
+        FieldInfo f = prog.GetField("SavePath", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        if (f != null) f.SetValue(null, saveDir);
+        PropertyInfo p = prog.GetProperty("SavePath", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        if (p != null && p.CanWrite) p.SetValue(null, saveDir, null);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

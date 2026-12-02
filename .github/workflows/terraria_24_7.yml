@@ -136,9 +136,10 @@ jobs:
       - name: 💾 Save & Push Persistent World & TShock Files
         if: always()
         run: |
+          mkdir -p worlds mods tshock
           git config --global user.name "Terraria-Cloud-Bot"
           git config --global user.email "bot@terraria-server.cloud"
-          git add worlds/ mods/ tshock/
+          git add worlds/ mods/ tshock/ || true
           if git status --porcelain worlds/ mods/ tshock/ | grep -qE 'worlds/|mods/|tshock/'; then
             git commit -m "chore(save): auto-save world & tshock state [$(date -u +'%Y-%m-%d %H:%M:%S UTC')]"
             git push origin main || (git pull --rebase origin main && git push origin main)

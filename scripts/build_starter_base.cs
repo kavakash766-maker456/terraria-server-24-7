@@ -5,6 +5,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.IO;
 using Terraria.Utilities;
+using TMain = Terraria.Main;
 
 class StarterBaseBuilder
 {
@@ -15,7 +16,7 @@ class StarterBaseBuilder
             for (int y = y1; y <= y2; y++)
             {
                 if (!WorldGen.InWorld(x, y, 2)) continue;
-                Main.tile[x, y].ClearEverything();
+                TMain.tile[x, y].ClearEverything();
             }
         }
     }
@@ -27,7 +28,7 @@ class StarterBaseBuilder
             for (int y = y1; y <= y2; y++)
             {
                 if (!WorldGen.InWorld(x, y, 2)) continue;
-                Main.tile[x, y].wall = wallType;
+                TMain.tile[x, y].wall = wallType;
             }
         }
     }
@@ -39,10 +40,10 @@ class StarterBaseBuilder
             for (int y = y1; y <= y2; y++)
             {
                 if (!WorldGen.InWorld(x, y, 2)) continue;
-                Main.tile[x, y].active(true);
-                Main.tile[x, y].type = tileType;
-                Main.tile[x, y].slope(0);
-                Main.tile[x, y].halfBrick(false);
+                TMain.tile[x, y].active(true);
+                TMain.tile[x, y].type = tileType;
+                TMain.tile[x, y].slope(0);
+                TMain.tile[x, y].halfBrick(false);
             }
         }
     }
@@ -96,12 +97,12 @@ class StarterBaseBuilder
         }
 
         Console.WriteLine("Initializing headless Terraria engine...");
-        Main.dedServ = true;
-        Main.rand = new UnifiedRandom();
+        TMain.dedServ = true;
+        TMain.rand = new UnifiedRandom();
         try { Lang.InitializeLegacyLocalization(); } catch (Exception ex) { Console.WriteLine("Lang note: " + ex.Message); }
 
-        Main m = new Main();
-        MethodInfo initAlmost = typeof(Main).GetMethod("Initialize_AlmostEverything", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        TMain m = new TMain();
+        MethodInfo initAlmost = typeof(TMain).GetMethod("Initialize_AlmostEverything", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         if (initAlmost != null)
         {
             try { initAlmost.Invoke(m, null); Console.WriteLine("Initialize_AlmostEverything OK"); }
@@ -109,16 +110,16 @@ class StarterBaseBuilder
         }
 
         Console.WriteLine("Loading Terraria 1.4.6.1 world: " + worldPath);
-        Main.worldPathName = worldPath;
-        WorldFile.LoadWorld(false);
-        if (Main.loadFailed)
+        TMain.worldPathName = worldPath;
+        WorldFile.LoadWorld();
+        if (TMain.loadFailed)
         {
             Console.WriteLine("Failed to load world.");
             return 2;
         }
 
-        int sx = Main.spawnTileX;
-        int sy = Main.spawnTileY;
+        int sx = TMain.spawnTileX;
+        int sy = TMain.spawnTileY;
         Console.WriteLine("Spawn located at X=" + sx + ", Y=" + sy);
 
         // 1. Level Spawn Courtyard & Foundation (sx - 28 to sx + 48)

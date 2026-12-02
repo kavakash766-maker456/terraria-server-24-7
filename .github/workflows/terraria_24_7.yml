@@ -114,6 +114,21 @@ jobs:
             git commit -m "feat(world): add Starter Manor + 12 NPC Village at spawn" || true
             git push origin main || (git pull --rebase origin main && git push origin main) || true
           fi
+          TREE_MARKER="worlds/.tree_castle_built_${WORLD_NAME}"
+          if [ ! -f "$TREE_MARKER" ] && [ -f "$WORLD_FILE" ]; then
+            echo "🌳 Compiling & running Tree Castle Builder on $WORLD_FILE..."
+            rm -rf /tmp/builder_libs && mkdir -p /tmp/builder_libs
+            cp bin/TerrariaServer.exe bin/*.dll /tmp/builder_libs/ 2>/dev/null || true
+            rm -f /tmp/builder_libs/mscorlib.dll /tmp/builder_libs/System*.dll /tmp/builder_libs/Mono.*.dll /tmp/builder_libs/Microsoft.*.dll
+            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/tree_castle_builder.exe scripts/build_tree_castle.cs
+            MONO_PATH=/tmp/builder_libs mono /tmp/tree_castle_builder.exe "$WORLD_FILE"
+            touch "$TREE_MARKER"
+            git config --global user.name "Terraria-Cloud-Bot"
+            git config --global user.email "bot@terraria-server.cloud"
+            git add worlds/
+            git commit -m "feat(world): add Tree Castle with Chest Vault next to spawn" || true
+            git push origin main || (git pull --rebase origin main && git push origin main) || true
+          fi
 
       - name: 🧩 Setup .NET 8 Runtime (tModLoader & TShock)
         if: github.event.inputs.server_mode == 'tmodloader' || github.event.inputs.server_mode == 'tshock-1458' || github.event.inputs.server_mode == ''

@@ -83,17 +83,25 @@ class StarterBaseBuilder
         WorldGen.PlaceTile(rightX - 2, roofY + 2, TileID.Torches, mute: true, forced: true);
     }
 
+    static Assembly _terraAsm = null;
+
     static int Main(string[] args)
     {
         AppDomain.CurrentDomain.AssemblyResolve += (sender, eventArgs) =>
         {
             string shortName = new AssemblyName(eventArgs.Name).Name + ".dll";
-            Assembly asm = Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(typeof(StarterBaseBuilder).Assembly.Location) ?? ".", "TerrariaServer.exe"));
-            foreach (string resName in asm.GetManifestResourceNames())
+            if (_terraAsm == null)
+            {
+                string exePath = File.Exists("/tmp/builder_libs/TerrariaServer.exe")
+                    ? "/tmp/builder_libs/TerrariaServer.exe"
+                    : Path.GetFullPath("bin/TerrariaServer.exe");
+                _terraAsm = Assembly.LoadFrom(exePath);
+            }
+            foreach (string resName in _terraAsm.GetManifestResourceNames())
             {
                 if (resName.EndsWith(shortName, StringComparison.OrdinalIgnoreCase))
                 {
-                    using (Stream s = asm.GetManifestResourceStream(resName))
+                    using (Stream s = _terraAsm.GetManifestResourceStream(resName))
                     {
                         if (s == null) return null;
                         byte[] buf = new byte[s.Length];

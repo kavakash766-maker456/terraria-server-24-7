@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Terraria;
 using Terraria.ID;
 using Terraria.IO;
@@ -83,6 +84,37 @@ class StarterBaseBuilder
     }
 
     static int Main(string[] args)
+    {
+        AppDomain.CurrentDomain.AssemblyResolve += (sender, eventArgs) =>
+        {
+            string shortName = new AssemblyName(eventArgs.Name).Name + ".dll";
+            Assembly asm = Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(typeof(StarterBaseBuilder).Assembly.Location) ?? ".", "TerrariaServer.exe"));
+            foreach (string resName in asm.GetManifestResourceNames())
+            {
+                if (resName.EndsWith(shortName, StringComparison.OrdinalIgnoreCase))
+                {
+                    using (Stream s = asm.GetManifestResourceStream(resName))
+                    {
+                        if (s == null) return null;
+                        byte[] buf = new byte[s.Length];
+                        int read = 0;
+                        while (read < buf.Length)
+                        {
+                            int n = s.Read(buf, read, buf.Length - read);
+                            if (n <= 0) break;
+                            read += n;
+                        }
+                        return Assembly.Load(buf);
+                    }
+                }
+            }
+            return null;
+        };
+        return Run(args);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static int Run(string[] args)
     {
         if (args.Length == 0)
         {

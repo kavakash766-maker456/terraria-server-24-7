@@ -159,6 +159,21 @@ jobs:
             git commit -m "feat(world): add 1.4.6 Cavern Volcano, Mushroom/Truffle Worm, and Surface Event Mob Farms" || true
             git push origin main || (git pull --rebase origin main && git push origin main) || true
           fi
+          TP_MARKER="worlds/.farm_teleporters_built_${WORLD_NAME}"
+          if [ ! -f "$TP_MARKER" ] && [ -f "$WORLD_FILE" ]; then
+            echo "⚡ Compiling & running Farm Teleporters Builder on $WORLD_FILE..."
+            rm -rf /tmp/builder_libs && mkdir -p /tmp/builder_libs
+            cp bin/TerrariaServer.exe bin/*.dll /tmp/builder_libs/ 2>/dev/null || true
+            rm -f /tmp/builder_libs/mscorlib.dll /tmp/builder_libs/System*.dll /tmp/builder_libs/Mono.*.dll /tmp/builder_libs/Microsoft.*.dll
+            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/farm_teleporters_builder.exe scripts/build_farm_teleporters.cs
+            MONO_PATH=/tmp/builder_libs mono /tmp/farm_teleporters_builder.exe "$WORLD_FILE"
+            touch "$TP_MARKER"
+            git config --global user.name "Terraria-Cloud-Bot"
+            git config --global user.email "bot@terraria-server.cloud"
+            git add worlds/
+            git commit -m "feat(world): add 2-way Home <-> Farm Teleporter Gallery" || true
+            git push origin main || (git pull --rebase origin main && git push origin main) || true
+          fi
 
       - name: 🧩 Setup .NET 8 Runtime (tModLoader & TShock)
         if: github.event.inputs.server_mode == 'tmodloader' || github.event.inputs.server_mode == 'tshock-1458' || github.event.inputs.server_mode == ''

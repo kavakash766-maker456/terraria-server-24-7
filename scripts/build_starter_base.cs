@@ -158,10 +158,10 @@ class StarterBaseBuilder
         if (initAlmost != null)
         {
             try { initAlmost.Invoke(m, null); Console.WriteLine("Initialize_AlmostEverything OK"); }
-            catch (Exception ex) { Console.WriteLine("InitAlmost note: " + ex.Message); }
+            catch (Exception ex) { Console.WriteLine("InitAlmost ERR: " + (ex.InnerException != null ? ex.InnerException.ToString() : ex.ToString())); }
         }
 
-        Console.WriteLine("Loading Terraria 1.4.6.1 world: " + worldPath);
+        Console.WriteLine("Loading Terraria 1.4.6.1 world: " + worldPath + " (tile!=null: " + (TMain.tile != null) + ", maxTilesX=" + TMain.maxTilesX + ")");
         TMain.ActiveWorldFileData = WorldFile.GetAllMetadata(worldPath, false);
         WorldFile.LoadWorld();
         if (WorldGen.loadFailed)

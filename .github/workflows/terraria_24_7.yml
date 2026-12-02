@@ -79,8 +79,9 @@ jobs:
 
       - name: 🛠️ Install Cloud Runner Dependencies
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y curl unzip jq libatomic1 netcat-openbsd coreutils openssh-client mono-devel
+          export DEBIAN_FRONTEND=noninteractive
+          sudo -E apt-get update -y
+          sudo -E apt-get install -y --no-install-recommends -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" curl unzip jq libatomic1 netcat-openbsd coreutils openssh-client mono-mcs mono-runtime
 
       - name: 🏠 Prepare Terraria Binary & Build Starter Manor + 12 NPC Houses (If Needed)
         if: (github.event.inputs.server_mode || 'vanilla-1461') == 'vanilla-1461'

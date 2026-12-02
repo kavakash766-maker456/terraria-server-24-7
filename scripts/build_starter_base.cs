@@ -8,6 +8,14 @@ using Terraria.IO;
 using Terraria.Utilities;
 using TMain = Terraria.Main;
 
+class HeadlessMain : Terraria.Main
+{
+    public void InitHeadless()
+    {
+        this.Initialize();
+    }
+}
+
 class StarterBaseBuilder
 {
     static void ClearRect(int x1, int y1, int x2, int y2)
@@ -153,16 +161,9 @@ class StarterBaseBuilder
         TMain.rand = new UnifiedRandom();
         try { Lang.InitializeLegacyLocalization(); } catch (Exception ex) { Console.WriteLine("Lang note: " + ex.Message); }
 
-        TMain m = new TMain();
-        try { Terraria.ID.ContentSamples.Initialize(); Console.WriteLine("ContentSamples.Initialize OK"); }
-        catch (Exception ex) { Console.WriteLine("ContentSamples ERR: " + ex.ToString()); }
-
-        MethodInfo initAlmost = typeof(TMain).GetMethod("Initialize_AlmostEverything", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-        if (initAlmost != null)
-        {
-            try { initAlmost.Invoke(m, null); Console.WriteLine("Initialize_AlmostEverything OK"); }
-            catch (Exception ex2) { Console.WriteLine("InitAlmost ERR: " + (ex2.InnerException != null ? ex2.InnerException.ToString() : ex2.ToString())); }
-        }
+        HeadlessMain m = new HeadlessMain();
+        try { m.InitHeadless(); Console.WriteLine("HeadlessMain.Initialize OK"); }
+        catch (Exception ex) { Console.WriteLine("HeadlessMain.Initialize ERR: " + ex.ToString()); }
 
         Console.WriteLine("Loading Terraria 1.4.6.1 world: " + worldPath + " (tile!=null: " + (TMain.tile != null) + ", maxTilesX=" + TMain.maxTilesX + ")");
         TMain.ActiveWorldFileData = WorldFile.GetAllMetadata(worldPath, false);

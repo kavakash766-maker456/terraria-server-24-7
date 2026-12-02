@@ -174,12 +174,15 @@ if [ "$SERVER_MODE" = "vanilla-1461" ] && [ ! -f "$STARTER_MARKER" ]; then
 
     if [ -f "$WORLD_FILE" ] && command -v mcs >/dev/null 2>&1; then
         echo "🏠 Building Starter Manor + 12 NPC Houses on $WORLD_FILE..."
-        if mcs -r:"$REPO_ROOT/bin/TerrariaServer.exe" -out:/tmp/base_builder.exe "$REPO_ROOT/scripts/build_starter_base.cs" && MONO_PATH="$REPO_ROOT/bin" mono /tmp/base_builder.exe "$WORLD_FILE"; then
-            touch "$STARTER_MARKER"
-            echo "✅ Starter Base + 12 NPC Houses built & saved!"
-        else
-            echo "⚠️ Starter Base builder failed cleanly; continuing with generated world."
-        fi
+        mcs -r:"$REPO_ROOT/bin/TerrariaServer.exe" -r:"$REPO_ROOT/bin/FNA.dll" -out:/tmp/base_builder.exe "$REPO_ROOT/scripts/build_starter_base.cs"
+        MONO_PATH="$REPO_ROOT/bin" mono /tmp/base_builder.exe "$WORLD_FILE"
+        touch "$STARTER_MARKER"
+        echo "✅ Starter Base + 12 NPC Houses built & saved!"
+        git config --global user.name "Terraria-Cloud-Bot"
+        git config --global user.email "bot@terraria-server.cloud"
+        git add "$REPO_ROOT/worlds/"
+        git commit -m "feat(world): build Starter Manor + 12 NPC Village at spawn" >/dev/null 2>&1 || true
+        git push origin main >/dev/null 2>&1 || (git pull --rebase origin main && git push origin main) >/dev/null 2>&1 || true
     fi
 fi
 

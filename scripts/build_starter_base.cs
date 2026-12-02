@@ -1,7 +1,6 @@
-// Compile & run on Linux runner:
-// mcs -r:bin/TerrariaServer.exe -out:/tmp/base_builder.exe scripts/build_starter_base.cs && MONO_PATH=bin mono /tmp/base_builder.exe worlds/FilmFeed_1461_Epic.wld
 using System;
 using System.IO;
+using System.Reflection;
 using Terraria;
 using Terraria.ID;
 using Terraria.IO;
@@ -62,23 +61,19 @@ class StarterBaseBuilder
         int rightX = leftX + width - 1;
         int roofY = floorY - height;
 
-        // Clear interior & place cozy wood + glass window backwall
         ClearRect(leftX + 1, roofY + 1, rightX - 1, floorY - 1);
         FillWall(leftX + 1, roofY + 1, rightX - 1, floorY - 1, WallID.Wood);
         FillWall(leftX + 3, roofY + 2, rightX - 3, floorY - 2, WallID.Glass);
 
-        // Floor & Roof
         PlaceSolidLine(leftX, floorY, rightX, floorY, TileID.WoodBlock);
         PlaceSolidLine(leftX, roofY, rightX, roofY, TileID.WoodBlock);
 
-        // Side walls (leave 3-tile door openings if ground floor)
         PlaceSolidLine(leftX, roofY, leftX, hasLeftDoor ? floorY - 4 : floorY, TileID.WoodBlock);
         PlaceSolidLine(rightX, roofY, rightX, hasRightDoor ? floorY - 4 : floorY, TileID.WoodBlock);
 
         if (hasLeftDoor) WorldGen.PlaceDoor(leftX, floorY - 2, TileID.ClosedDoor);
         if (hasRightDoor) WorldGen.PlaceDoor(rightX, floorY - 2, TileID.ClosedDoor);
 
-        // Table, Chair, and Torches (100% valid NPC housing)
         int midX = leftX + width / 2;
         WorldGen.PlaceTile(midX, floorY - 1, TileID.Tables, mute: true, forced: true);
         WorldGen.PlaceTile(midX - 2, floorY - 1, TileID.Chairs, mute: true, forced: true);
@@ -100,12 +95,20 @@ class StarterBaseBuilder
             return 1;
         }
 
-        Console.WriteLine("Loading Terraria 1.4.6.1 world: " + worldPath);
+        Console.WriteLine("Initializing headless Terraria engine...");
         Main.dedServ = true;
         Main.rand = new UnifiedRandom();
-        try { Lang.InitializeLegacyLocalization(); } catch { }
-        try { new Main().Initialize(); } catch { }
+        try { Lang.InitializeLegacyLocalization(); } catch (Exception ex) { Console.WriteLine("Lang note: " + ex.Message); }
 
+        Main m = new Main();
+        MethodInfo initAlmost = typeof(Main).GetMethod("Initialize_AlmostEverything", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        if (initAlmost != null)
+        {
+            try { initAlmost.Invoke(m, null); Console.WriteLine("Initialize_AlmostEverything OK"); }
+            catch (Exception ex) { Console.WriteLine("InitAlmost note: " + ex.Message); }
+        }
+
+        Console.WriteLine("Loading Terraria 1.4.6.1 world: " + worldPath);
         Main.worldPathName = worldPath;
         WorldFile.LoadWorld(false);
         if (Main.loadFailed)
@@ -123,7 +126,6 @@ class StarterBaseBuilder
         PlaceSolidLine(sx - 28, sy, sx + 48, sy + 2, TileID.GrayBrick);
         FillWall(sx - 28, sy, sx + 48, sy + 2, WallID.GrayBrick);
 
-        // Campfire & Spawn Torches
         WorldGen.PlaceTile(sx, sy - 1, TileID.Campfire, mute: true, forced: true);
         WorldGen.PlaceTile(sx - 4, sy - 1, TileID.Torches, mute: true, forced: true);
         WorldGen.PlaceTile(sx + 4, sy - 1, TileID.Torches, mute: true, forced: true);
@@ -143,7 +145,6 @@ class StarterBaseBuilder
         WorldGen.PlaceDoor(hallLeft, sy - 2, TileID.ClosedDoor);
         WorldGen.PlaceDoor(hallRight, sy - 2, TileID.ClosedDoor);
 
-        // Crafting Stations + Bed + 4 Storage Chests
         WorldGen.PlaceTile(hallLeft + 3, sy - 1, TileID.WorkBenches, mute: true, forced: true);
         WorldGen.PlaceTile(hallLeft + 6, sy - 1, TileID.Furnaces, mute: true, forced: true);
         WorldGen.PlaceTile(hallLeft + 9, sy - 1, TileID.Anvils, mute: true, forced: true);
@@ -156,7 +157,6 @@ class StarterBaseBuilder
         WorldGen.PlaceTile(hallRight - 2, hallRoof + 2, TileID.Torches, mute: true, forced: true);
 
         // 3. 12-Room 3-Story NPC Hotel (Right of Spawn: sx + 8 to sx + 47)
-        // 4 rooms wide (each 10 tiles wide, shared side walls = 9 step) x 3 floors high (each 6 tiles tall)
         int villageStart = sx + 8;
         for (int floor = 0; floor < 3; floor++)
         {
@@ -167,8 +167,6 @@ class StarterBaseBuilder
                 bool leftDoor = (floor == 0 && col == 0);
                 bool rightDoor = (floor == 0 && col == 3);
                 BuildNpcRoom(rx, floorY, 10, 6, leftDoor, rightDoor);
-
-                // Add platform access in middle of each upper floor so players & NPCs can climb up
                 if (floor > 0)
                 {
                     PlacePlatformLine(rx + 2, rx + 4, floorY);
@@ -176,7 +174,6 @@ class StarterBaseBuilder
             }
         }
 
-        // Smooth tile framing across built area
         for (int x = sx - 30; x <= sx + 50; x++)
         {
             for (int y = sy - 28; y <= sy + 4; y++)

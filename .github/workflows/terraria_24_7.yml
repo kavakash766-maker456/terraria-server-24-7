@@ -144,79 +144,19 @@ jobs:
             git commit -m "feat(world): add Zoo Sanctuary + Lit Hellevator + Underworld Castle + 1-Way Teleporter" || true
             git push origin main || (git pull --rebase origin main && git push origin main) || true
           fi
-          FARM_MARKER="worlds/.mob_farms_built_${WORLD_NAME}"
+          FARM_MARKER="worlds/.clean_cavern_farms_v5_${WORLD_NAME}"
           if [ ! -f "$FARM_MARKER" ] && [ -f "$WORLD_FILE" ]; then
-            echo "⚔️ Compiling & running 1.4.6 Mob Farms Builder on $WORLD_FILE..."
+            echo "⚔️ Compiling & running Clean Cavern Farms + 4-Color Teleporters Builder on $WORLD_FILE..."
             rm -rf /tmp/builder_libs && mkdir -p /tmp/builder_libs
             cp bin/TerrariaServer.exe bin/*.dll /tmp/builder_libs/ 2>/dev/null || true
             rm -f /tmp/builder_libs/mscorlib.dll /tmp/builder_libs/System*.dll /tmp/builder_libs/Mono.*.dll /tmp/builder_libs/Microsoft.*.dll
-            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/mob_farms_builder.exe scripts/build_mob_farms.cs
-            MONO_PATH=/tmp/builder_libs mono /tmp/mob_farms_builder.exe "$WORLD_FILE"
+            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/clean_cavern_farms.exe scripts/build_clean_cavern_farms.cs
+            MONO_PATH=/tmp/builder_libs mono /tmp/clean_cavern_farms.exe "$WORLD_FILE"
             touch "$FARM_MARKER"
             git config --global user.name "Terraria-Cloud-Bot"
             git config --global user.email "bot@terraria-server.cloud"
             git add worlds/
-            git commit -m "feat(world): add 1.4.6 Cavern Volcano, Mushroom/Truffle Worm, and Surface Event Mob Farms" || true
-            git push origin main || (git pull --rebase origin main && git push origin main) || true
-          fi
-          TP_MARKER="worlds/.farm_teleporters_built_${WORLD_NAME}"
-          if [ ! -f "$TP_MARKER" ] && [ -f "$WORLD_FILE" ]; then
-            echo "⚡ Compiling & running Farm Teleporters Builder on $WORLD_FILE..."
-            rm -rf /tmp/builder_libs && mkdir -p /tmp/builder_libs
-            cp bin/TerrariaServer.exe bin/*.dll /tmp/builder_libs/ 2>/dev/null || true
-            rm -f /tmp/builder_libs/mscorlib.dll /tmp/builder_libs/System*.dll /tmp/builder_libs/Mono.*.dll /tmp/builder_libs/Microsoft.*.dll
-            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/farm_teleporters_builder.exe scripts/build_farm_teleporters.cs
-            MONO_PATH=/tmp/builder_libs mono /tmp/farm_teleporters_builder.exe "$WORLD_FILE"
-            touch "$TP_MARKER"
-            git config --global user.name "Terraria-Cloud-Bot"
-            git config --global user.email "bot@terraria-server.cloud"
-            git add worlds/
-            git commit -m "feat(world): add 2-way Home <-> Farm Teleporter Gallery" || true
-            git push origin main || (git pull --rebase origin main && git push origin main) || true
-          fi
-          MORE_FARMS_MARKER="worlds/.more_farms_tp_v2_${WORLD_NAME}"
-          if [ ! -f "$MORE_FARMS_MARKER" ] && [ -f "$WORLD_FILE" ]; then
-            echo "🏭 Compiling & running 4 More Farms + 7-Pad Teleporter Nexus Builder on $WORLD_FILE..."
-            rm -rf /tmp/builder_libs && mkdir -p /tmp/builder_libs
-            cp bin/TerrariaServer.exe bin/*.dll /tmp/builder_libs/ 2>/dev/null || true
-            rm -f /tmp/builder_libs/mscorlib.dll /tmp/builder_libs/System*.dll /tmp/builder_libs/Mono.*.dll /tmp/builder_libs/Microsoft.*.dll
-            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/more_farms_tp_builder.exe scripts/build_more_farms_and_fix_tp.cs
-            MONO_PATH=/tmp/builder_libs mono /tmp/more_farms_tp_builder.exe "$WORLD_FILE"
-            touch "$MORE_FARMS_MARKER"
-            git config --global user.name "Terraria-Cloud-Bot"
-            git config --global user.email "bot@terraria-server.cloud"
-            git add worlds/
-            git commit -m "feat(world): add 4 more 1.4.6 farms and verified 7-pad isolated teleporters" || true
-            git push origin main || (git pull --rebase origin main && git push origin main) || true
-          fi
-          FIX_TP_MARKER="worlds/.fix_tp_autoloot_v3_${WORLD_NAME}"
-          if [ ! -f "$FIX_TP_MARKER" ] && [ -f "$WORLD_FILE" ]; then
-            echo "🔧 Compiling & running Teleporter Disjoint-Wire + Auto-Loot AFK Pod Fix on $WORLD_FILE..."
-            rm -rf /tmp/builder_libs && mkdir -p /tmp/builder_libs
-            cp bin/TerrariaServer.exe bin/*.dll /tmp/builder_libs/ 2>/dev/null || true
-            rm -f /tmp/builder_libs/mscorlib.dll /tmp/builder_libs/System*.dll /tmp/builder_libs/Mono.*.dll /tmp/builder_libs/Microsoft.*.dll
-            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/fix_tp_autoloot.exe scripts/fix_tp_and_autoloot.cs
-            MONO_PATH=/tmp/builder_libs mono /tmp/fix_tp_autoloot.exe "$WORLD_FILE"
-            touch "$FIX_TP_MARKER"
-            git config --global user.name "Terraria-Cloud-Bot"
-            git config --global user.email "bot@terraria-server.cloud"
-            git add worlds/
-            git commit -m "fix(world): disjoint 7-pad teleporters + 1-tile-ceiling auto-loot AFK pods" || true
-            git push origin main || (git pull --rebase origin main && git push origin main) || true
-          fi
-          PRO_FARMS_MARKER="worlds/.pro_146_farms_v4_${WORLD_NAME}"
-          if [ ! -f "$PRO_FARMS_MARKER" ] && [ -f "$WORLD_FILE" ]; then
-            echo "⚙️ Compiling & running 1.4.6 Pro Conveyor + Wired Chest Farms Builder on $WORLD_FILE..."
-            rm -rf /tmp/builder_libs && mkdir -p /tmp/builder_libs
-            cp bin/TerrariaServer.exe bin/*.dll /tmp/builder_libs/ 2>/dev/null || true
-            rm -f /tmp/builder_libs/mscorlib.dll /tmp/builder_libs/System*.dll /tmp/builder_libs/Mono.*.dll /tmp/builder_libs/Microsoft.*.dll
-            mcs -r:/tmp/builder_libs/TerrariaServer.exe -r:/tmp/builder_libs/FNA.dll -out:/tmp/pro_146_farms.exe scripts/build_146_pro_farms.cs
-            MONO_PATH=/tmp/builder_libs mono /tmp/pro_146_farms.exe "$WORLD_FILE"
-            touch "$PRO_FARMS_MARKER"
-            git config --global user.name "Terraria-Cloud-Bot"
-            git config --global user.email "bot@terraria-server.cloud"
-            git add worlds/
-            git commit -m "feat(world): upgrade farms to 1.4.6 Conveyor Belts + Wired Auto-Collect Chests + Gnome + Shadow Candle" || true
+            git commit -m "feat(world): add 4 clean Cavern 1.4.6 Conveyor Farms + 4-color 2-way Teleporters" || true
             git push origin main || (git pull --rebase origin main && git push origin main) || true
           fi
 

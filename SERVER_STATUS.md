@@ -1,6 +1,6 @@
 # 🎮 Terraria 24/7 Server - LIVE STATUS
 
-> **Status:** 🟢 **ONLINE** (Updated: 2026-12-02 07:36:07 UTC)
+> **Status:** 🟢 **ONLINE** (Updated: 2026-12-02 08:25:03 UTC)
 
 | Connect Info | Value |
 | :--- | :--- |

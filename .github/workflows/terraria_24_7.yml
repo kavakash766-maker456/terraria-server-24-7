@@ -149,7 +149,7 @@ jobs:
           fi
 
       - name: 🔄 Trigger Next 24/7 Loop Cycle
-        if: always() && !cancelled() && (github.event.inputs.auto_restart != 'false')
+        if: success() && (github.event.inputs.auto_restart != 'false')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IN_MODE: ${{ github.event.inputs.server_mode || 'vanilla-1461' }}

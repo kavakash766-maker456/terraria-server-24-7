@@ -110,9 +110,9 @@ class StarterBaseBuilder
         }
 
         Console.WriteLine("Loading Terraria 1.4.6.1 world: " + worldPath);
-        TMain.worldPathName = worldPath;
+        TMain.ActiveWorldFileData = WorldFile.GetAllMetadata(worldPath, false);
         WorldFile.LoadWorld();
-        if (TMain.loadFailed)
+        if (WorldGen.loadFailed)
         {
             Console.WriteLine("Failed to load world.");
             return 2;
